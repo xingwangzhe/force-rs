@@ -375,7 +375,6 @@ struct WalkNode {
     com: [F; D],
     mass: F,
     opening2: F,
-    next: u32,
 }
 
 fn flatten_tree(
@@ -384,6 +383,7 @@ fn flatten_tree(
     theta2: F,
     repulsion: F,
     walk: &mut Vec<WalkNode>,
+    next: &mut Vec<u32>,
     preorder: &mut [u32],
 ) {
     let node = &tree.nodes[source];
@@ -409,18 +409,26 @@ fn flatten_tree(
         } else {
             -1.0
         },
-        next: 0,
     });
+    next.push(0);
     for &child in &node.children {
         if child >= 0 {
-            flatten_tree(tree, child as usize, theta2, repulsion, walk, preorder);
+            flatten_tree(
+                tree,
+                child as usize,
+                theta2,
+                repulsion,
+                walk,
+                next,
+                preorder,
+            );
         }
     }
-    walk[index].next = walk.len() as u32;
+    next[index] = walk.len() as u32;
 }
 
 #[inline]
-fn bh_force_linear(np: &[F; D], walk: &[WalkNode], distance_max2: F) -> [F; D] {
+fn bh_force_linear(np: &[F; D], walk: &[WalkNode], next: &[u32], distance_max2: F) -> [F; D] {
     let mut force = [0.0; D];
     let mut index = 0;
     while index < walk.len() {
@@ -435,7 +443,7 @@ fn bh_force_linear(np: &[F; D], walk: &[WalkNode], distance_max2: F) -> [F; D] {
             force[0] += contribution[0];
             force[1] += contribution[1];
             force[2] += contribution[2];
-            index = node.next as usize;
+            index = next[index] as usize;
         } else {
             index += 1;
         }
@@ -516,6 +524,7 @@ struct SimulationCore {
     graph: LinkGraph,
     tree: LinearTree,
     walk: Vec<WalkNode>,
+    walk_next: Vec<u32>,
     positions: Vec<[F; D]>,
     state: StateSoA,
     order: Vec<(u64, usize)>,
@@ -532,6 +541,7 @@ impl SimulationCore {
             graph: LinkGraph::new(links, n),
             tree: LinearTree::new(),
             walk: Vec::new(),
+            walk_next: Vec::new(),
             positions: vec![[0.0; D]; n],
             order: Vec::new(),
             ordered_result: Vec::new(),
@@ -596,12 +606,14 @@ impl SimulationCore {
             self.preorder
                 .resize(if spatial { self.tree.nodes.len() } else { 0 }, 0);
             self.walk.clear();
+            self.walk_next.clear();
             flatten_tree(
                 &self.tree,
                 0,
                 opts.theta.max(1e-6).powi(2),
                 opts.repulsion,
                 &mut self.walk,
+                &mut self.walk_next,
                 &mut self.preorder,
             );
         }
@@ -661,7 +673,7 @@ impl SimulationCore {
         let compute = |i: usize, out: &mut [F]| {
             let position = [state_soa.x[i], state_soa.y[i], state_soa.z[i]];
             let rep = if !use_legacy_tree {
-                bh_force_linear(&position, walk, distance_max2)
+                bh_force_linear(&position, walk, &self.walk_next, distance_max2)
             } else {
                 bh_force_legacy(
                     &position,
