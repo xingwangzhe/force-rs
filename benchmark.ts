@@ -35,13 +35,13 @@ const opts = {
   alphaDecay: 0.02,
 };
 
-function measure(algorithm) {
+function measure(algorithm?: string) {
   const options = algorithm ? { ...opts, algorithm } : opts;
   const samplesMs = [];
   let outputType;
   for (let repetition = 0; repetition < repetitions; repetition++) {
     const simulation = createSimulation(links, n);
-    let current = new Float64Array(state);
+    let current: Float64Array = new Float64Array(state);
     for (let i = 0; i < 3; i++) current = simulation.tick(current, options);
     const start = performance.now();
     for (let i = 0; i < ticks; i++) current = simulation.tick(current, options);

@@ -3,7 +3,7 @@
 authors = ["xingwangzhe"]
 edition = "2021"
 name = "force-rs"
-version = "0.3.2"
+version = "0.3.3"
 description = "Fast force-directed 3D graph layout with Barnes-Hut octree and Rayon parallelism"
 license = "MIT"
 
@@ -14,12 +14,12 @@ crate-type = ["cdylib"]
 pgo = []
 
 [dependencies]
-napi = "3.16.2"
-napi-derive = "3.7.1"
+napi = "3.17.0"
+napi-derive = "3.8.0"
 rayon = "1.12.0"
 
 [build-dependencies]
-napi-build = "2.6.0"
+napi-build = "2.7.0"
 
 [profile.release]
 opt-level = 3

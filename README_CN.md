@@ -73,12 +73,12 @@ const nextState = simulation.tick(new Float64Array(state), opts);
 | `theta`          | number | Barnes-Hut 近似阈值                                     |
 | `velocityDecay`  | number | 速度衰减系数                                            |
 | `alphaDecay`     | number | 降温速率                                                |
-| `algorithm`      | string | 默认 `fast`，可选实验性的 `ordered` / `linear` 或 `legacy` 对照路径 |
+| `algorithm`      | string | 默认 `fast`，可选 `spatial`、实验性的 `ordered` / `linear` 或 `legacy` 对照路径 |
 | `distanceMax`    | number | 可选的有限斥力半径                                      |
 
 **返回:** `simTick` 返回 `Array<number>`；prepared typed-array API 返回 `Float64Array`。
 
-默认 `fast` 复用 SoA 状态、CSR 弹簧系数和连续内存八叉树，并使用无栈前序遍历；保留原始插入顺序和每个节点的力求和顺序。实验性的 `ordered` 仅按 Morton 顺序计算独立节点，再恢复公开节点顺序；`linear` 会改变树的插入顺序。`legacy` 保留旧指针树用于数值对照。并行质心归约仍可能产生浮点舍入差异。
+默认 `fast` 复用 SoA 状态、CSR 弹簧系数和连续内存八叉树，并使用无栈前序遍历；保留原始插入顺序和每个节点的力求和顺序。多线程且至少 16,384 节点时，默认按八叉树叶子前序分桶调度；小图保留旧调度。`spatial` 可显式选择该调度。实验性的 `ordered` 仅按 Morton 顺序计算独立节点，再恢复公开节点顺序；`linear` 会改变树的插入顺序。`legacy` 保留旧指针树用于数值对照。并行质心归约仍可能产生浮点舍入差异。
 
 ### 有界批量仿真
 

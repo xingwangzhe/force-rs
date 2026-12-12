@@ -73,12 +73,12 @@ const nextState = simulation.tick(new Float64Array(state), opts);
 | `theta`          | number | Barnes-Hut approximation threshold                                   |
 | `velocityDecay`  | number | Velocity damping factor per tick                                     |
 | `alphaDecay`     | number | Alpha cooling rate per tick                                          |
-| `algorithm`      | string | `fast` (default), experimental `ordered` / `linear`, or `legacy` reference |
+| `algorithm`      | string | `fast` (default), explicit `spatial`, experimental `ordered` / `linear`, or `legacy` reference |
 | `distanceMax`    | number | Optional finite repulsion radius                                     |
 
 **Returns:** `Array<number>` for `simTick`, or `Float64Array` for the prepared typed-array API.
 
-The default `fast` path reuses SoA state, precomputed CSR spring coefficients and a contiguous octree with stackless preorder traversal. It preserves the original insertion order and force contribution order. Experimental `ordered` evaluates independent nodes in Morton order and restores the public node order; `linear` changes tree insertion order. Use `legacy` to compare with the previous pointer-based tree. Parallel centroid reductions may produce ordinary floating-point roundoff differences.
+The default `fast` path reuses SoA state, precomputed CSR spring coefficients and a contiguous octree with stackless preorder traversal. It preserves the original insertion order and force contribution order. From 16,384 nodes with multiple Rayon threads, `fast` groups independent queries by octree leaf preorder. Smaller graphs keep the original schedule; `spatial` selects leaf grouping explicitly. Experimental `ordered` evaluates independent nodes in Morton order and restores the public node order; `linear` changes tree insertion order. Use `legacy` to compare with the previous pointer-based tree. Parallel centroid reductions may produce ordinary floating-point roundoff differences.
 
 ### Bounded batched simulation
 

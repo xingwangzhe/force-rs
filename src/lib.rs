@@ -127,12 +127,14 @@ impl LinearNode {
 
 struct LinearTree {
     nodes: Vec<LinearNode>,
+    particle_leaf: Vec<u32>,
 }
 
 impl LinearTree {
     fn new() -> Self {
         Self {
             nodes: vec![LinearNode::new([0.0; D], 1e5)],
+            particle_leaf: Vec::new(),
         }
     }
 
@@ -155,6 +157,9 @@ impl LinearTree {
                 *sum += *coordinate;
             }
             node.particle = -2;
+            if !self.particle_leaf.is_empty() {
+                self.particle_leaf[particle] = node_index as u32;
+            }
             return;
         }
 
@@ -164,6 +169,9 @@ impl LinearTree {
             node.mass = 1.0;
             node.com = *p;
             node.particle = particle as i32;
+            if !self.particle_leaf.is_empty() {
+                self.particle_leaf[particle] = node_index as u32;
+            }
             return;
         }
 
@@ -194,7 +202,9 @@ impl LinearTree {
         self.insert(positions, child, particle);
     }
 
-    fn rebuild(&mut self, positions: &[[F; D]], morton_order: bool) {
+    fn rebuild(&mut self, positions: &[[F; D]], morton_order: bool, track_leaves: bool) {
+        self.particle_leaf
+            .resize(if track_leaves { positions.len() } else { 0 }, 0);
         self.nodes.clear();
         self.nodes.push(LinearNode::new([0.0; D], 1e5));
         if morton_order && positions.len() >= 4096 {
@@ -374,9 +384,13 @@ fn flatten_tree(
     theta2: F,
     repulsion: F,
     walk: &mut Vec<WalkNode>,
+    preorder: &mut [u32],
 ) {
     let node = &tree.nodes[source];
     let index = walk.len();
+    if !preorder.is_empty() {
+        preorder[source] = index as u32;
+    }
     let width = node.hw * 2.0;
     walk.push(WalkNode {
         com: if node.mass > 0.0 {
@@ -399,7 +413,7 @@ fn flatten_tree(
     });
     for &child in &node.children {
         if child >= 0 {
-            flatten_tree(tree, child as usize, theta2, repulsion, walk);
+            flatten_tree(tree, child as usize, theta2, repulsion, walk, preorder);
         }
     }
     walk[index].next = walk.len() as u32;
@@ -506,6 +520,9 @@ struct SimulationCore {
     state: StateSoA,
     order: Vec<(u64, usize)>,
     ordered_result: Vec<F>,
+    preorder: Vec<u32>,
+    spatial_counts: Vec<u32>,
+    spatial_order: Vec<u32>,
 }
 
 impl SimulationCore {
@@ -518,6 +535,9 @@ impl SimulationCore {
             positions: vec![[0.0; D]; n],
             order: Vec::new(),
             ordered_result: Vec::new(),
+            preorder: Vec::new(),
+            spatial_counts: Vec::new(),
+            spatial_order: Vec::new(),
             state: StateSoA {
                 x: vec![0.0; n],
                 y: vec![0.0; n],
@@ -561,11 +581,20 @@ impl SimulationCore {
         }
         let distance_max2 = opts.distance_max.unwrap_or(F::INFINITY).max(0.0).powi(2);
         let use_legacy_tree = matches!(opts.algorithm.as_deref(), Some("legacy"));
+        let algorithm = opts.algorithm.as_deref();
+        // Small collections do not repay the cost of regrouping queries.
+        let spatial = algorithm == Some("spatial")
+            || (matches!(algorithm, None | Some("fast"))
+                && self.n >= 16_384
+                && rayon::current_num_threads() > 1);
         if !use_legacy_tree {
             self.tree.rebuild(
                 &self.positions,
                 matches!(opts.algorithm.as_deref(), Some("linear")),
+                spatial,
             );
+            self.preorder
+                .resize(if spatial { self.tree.nodes.len() } else { 0 }, 0);
             self.walk.clear();
             flatten_tree(
                 &self.tree,
@@ -573,6 +602,7 @@ impl SimulationCore {
                 opts.theta.max(1e-6).powi(2),
                 opts.repulsion,
                 &mut self.walk,
+                &mut self.preorder,
             );
         }
         let mut legacy_tree = if use_legacy_tree {
@@ -596,6 +626,29 @@ impl SimulationCore {
                     .map(|(i, p)| (morton_key(p), i)),
             );
             self.order.sort_unstable_by_key(|pair| pair.0);
+            self.ordered_result.resize(self.n * 6, 0.0);
+        }
+        if spatial {
+            // Bucket bodies by the preorder of the leaf that already contains
+            // them. Linked insertion, tree geometry and all per-body sums
+            // keep their original order. This counting pass is O(N + cells).
+            self.spatial_counts.clear();
+            self.spatial_counts.resize(self.preorder.len(), 0);
+            self.spatial_order.resize(self.n, 0);
+            for &leaf in &self.tree.particle_leaf {
+                self.spatial_counts[self.preorder[leaf as usize] as usize] += 1;
+            }
+            let mut offset = 0;
+            for count in &mut self.spatial_counts {
+                let old = *count;
+                *count = offset;
+                offset += old;
+            }
+            for (node, &leaf) in self.tree.particle_leaf.iter().enumerate() {
+                let slot = &mut self.spatial_counts[self.preorder[leaf as usize] as usize];
+                self.spatial_order[*slot as usize] = node as u32;
+                *slot += 1;
+            }
             self.ordered_result.resize(self.n * 6, 0.0);
         }
         let walk = &self.walk;
@@ -629,7 +682,18 @@ impl SimulationCore {
             out[4] = next_vy;
             out[5] = next_vz;
         };
-        if ordered {
+        if spatial {
+            let order = &self.spatial_order;
+            self.ordered_result
+                .par_chunks_exact_mut(6)
+                .enumerate()
+                .for_each(|(slot, out)| compute(order[slot] as usize, out));
+            for (slot, &node) in order.iter().enumerate() {
+                let node = node as usize;
+                result[node * 6..node * 6 + 6]
+                    .copy_from_slice(&self.ordered_result[slot * 6..slot * 6 + 6]);
+            }
+        } else if ordered {
             let order = &self.order;
             self.ordered_result
                 .par_chunks_exact_mut(6)

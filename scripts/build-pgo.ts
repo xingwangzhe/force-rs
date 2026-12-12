@@ -15,19 +15,20 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const args = process.argv.slice(2);
-const take = (name) => {
+const take = (name: string) => {
   const index = args.indexOf(name);
   if (index < 0) return undefined;
   if (!args[index + 1] || args[index + 1].startsWith("--"))
     throw new Error(`Missing value for ${name}`);
   return args.splice(index, 2)[1];
 };
-const capture = (command, values) => {
+const capture = (command: string, values: string[]) => {
   const result = spawnSync(command, values, { cwd: root, encoding: "utf8" });
   if (result.error || result.status !== 0) throw result.error ?? new Error(result.stderr);
   return result.stdout.trim();
 };
 const host = capture("rustc", ["-vV"]).match(/^host: (.+)$/m)?.[1];
+if (!host) throw new Error("No Rust host triple");
 const target = take("--target") ?? host;
 const glibc = take("--zig-glibc");
 const select = args.includes("--select");
@@ -42,7 +43,7 @@ const musl = target.endsWith("-musl");
 if (target !== host && !(musl && host === "x86_64-unknown-linux-gnu")) {
   throw new Error(`PGO training needs a matching runner: host=${host}, target=${target}`);
 }
-const labels = {
+const labels: Record<string, string> = {
   "x86_64-unknown-linux-gnu": "linux-x64-gnu",
   "aarch64-unknown-linux-gnu": "linux-arm64-gnu",
   "x86_64-unknown-linux-musl": "linux-x64-musl",
@@ -74,7 +75,7 @@ const originalFlags =
   [];
 if (originalFlags.some((arg) => /profile-(generate|use)/.test(arg)))
   throw new Error("Use build:pgo without external PGO flags");
-const run = (command, values, env = {}) => {
+const run = (command: string, values: string[], env: NodeJS.ProcessEnv = {}) => {
   const result = spawnSync(command, values, {
     cwd: root,
     stdio: "inherit",
@@ -92,8 +93,8 @@ const zigEnv =
         CARGO_ZIGBUILD_ZIG_PATH: join(root, "scripts", "zig-pgo.py"),
       }
     : {};
-const stages = [];
-const build = (stage, flag) => {
+const stages: { stage: string; seconds: number }[] = [];
+const build = (stage: string, flag?: string) => {
   console.info(`PGO ${stage}: ${target}`);
   const env = {
     ...zigEnv,
@@ -226,7 +227,7 @@ if (select) {
   // regressions in non-trivial workloads in this representative corpus.
   const improves = report.geometricMeanSpeedup >= 1.03;
   const noLargeRegression = report.results.every(
-    (result) => result.baselineMs < 0.02 || result.speedup >= 0.85,
+    (result: { baselineMs: number; speedup: number }) => result.baselineMs < 0.02 || result.speedup >= 0.85,
   );
   const selected = improves && noLargeRegression ? "optimized" : "baseline";
   copyFileSync(join(output, `${selected}.node`), binary);

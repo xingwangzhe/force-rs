@@ -26,7 +26,7 @@ const samples = [];
 const firstTickMs = [];
 const blockSamples = [];
 const warmup = Number(process.env.FORCE_BENCH_WARMUP ?? 1);
-let finalState;
+let finalState: Float64Array | undefined;
 let checksum = 0;
 for (let repetition = -warmup; repetition < repetitions; repetition++) {
   const simulation = native.createSimulation(links, fixture.nodeCount);
@@ -58,6 +58,7 @@ for (let repetition = -warmup; repetition < repetitions; repetition++) {
   finalState = state;
   for (let i = 0; i < state.length; i += 997) checksum += state[i];
 }
+if (!finalState) throw new Error("Benchmark did not execute");
 if (process.env.FORCE_BENCH_SAVE_STATE) {
   writeFileSync(process.env.FORCE_BENCH_SAVE_STATE, new Uint8Array(finalState.buffer, finalState.byteOffset, finalState.byteLength));
 }

@@ -1,6 +1,6 @@
 {
   "name": "@xingwangzhe/force-rs",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Fast Rust force-directed 3D graph layout with a Barnes-Hut octree and Rayon. Installs only the native binary for your platform.",
   "keywords": [
     "3d",
@@ -38,10 +38,10 @@
     "prepublishOnly": "napi pre-publish --npm-dir npm --tag-style npm --no-gh-release"
   },
   "devDependencies": {
-    "@napi-rs/cli": "^3.10.12",
-    "oxlint": "^1.94.0",
-    "typescript": "~6.0.3",
-    "@types/node": "^26.6.6"
+    "@napi-rs/cli": "^3.12.0",
+    "oxlint": "^1.97.0",
+    "typescript": "7.0.2",
+    "@types/node": "^26.6.12"
   },
   "napi": {
     "binaryName": "force-rs",

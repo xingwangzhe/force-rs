@@ -1,10 +1,12 @@
 import { createRequire } from "node:module";
 import { performance } from "node:perf_hooks";
-const native = createRequire(import.meta.url)(process.env.PGO_BINDING_PATH);
+const binding = process.env.PGO_BINDING_PATH;
+if (!binding) throw new Error("PGO_BINDING_PATH is required");
+const native = createRequire(import.meta.url)(binding) as typeof import("../index.js") & { flushPgoProfile(): void };
 const training = process.argv[2] === "train";
-const results = {};
+const results: Record<string, number[]> = {};
 let sink = 0;
-async function measure(name, fn, iterations = 1) {
+async function measure(name: string, fn: () => void | Promise<void>, iterations = 1) {
   for (let i = 0; i < 2; i++) await fn();
   if (!training) {
     const started = performance.now();
@@ -21,7 +23,7 @@ async function measure(name, fn, iterations = 1) {
   results[name] = samples;
 }
 for (const shape of ["uniform", "clustered", "skewed", "extreme", "phyllotaxis"]) {
-  const n = shape === "phyllotaxis" ? (training ? 8192 : 10240) : (training ? 1536 : 2048);
+  const n = shape === "phyllotaxis" ? (training ? 18432 : 20480) : (training ? 1536 : 2048);
   let seed = training ? 0x13579bdf : 0x2468ace;
   const random = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -57,7 +59,7 @@ for (const shape of ["uniform", "clustered", "skewed", "extreme", "phyllotaxis"]
       algorithm,
     };
     await measure(`${shape}.${algorithm}`, () => {
-      let state = new Float64Array(initial);
+      let state: Float64Array = new Float64Array(initial);
       for (let tick = 0; tick < 5; tick++) state = simulation.tick(state, opts);
       sink += state[n * 6];
     });

@@ -43,6 +43,8 @@ jobs:
         run: bun install
       - name: Oxlint
         run: bun run lint
+      - name: TypeScript (ESM and tooling)
+        run: bun --bun tsc --noEmit
       - name: Cargo fmt
         run: cargo fmt -- --check
       - name: Clippy
@@ -167,6 +169,8 @@ jobs:
         shell: bash
       - name: Test bindings
         run: node --experimental-strip-types --test force.test.ts
+      - name: Test native ESM under Bun
+        run: bun test force.test.ts
   test-linux-binding:
     name: Test ${{ matrix.target }} - node@${{ matrix.node }}
     needs:
@@ -296,6 +300,14 @@ jobs:
       - name: List packages
         run: ls -la *.node 2>/dev/null || true
         shell: bash
+      - name: Verify release versions and native package plan
+        shell: bash
+        run: |
+          release_subject="$(git log -1 --format=%s)"
+          if [[ "$release_subject" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.+-]+)?$ ]]; then
+            node --input-type=module -e 'import {readFileSync,readdirSync} from "node:fs"; const read=(f)=>JSON.parse(readFileSync(f,"utf8")); const {version,type,main,optionalDependencies}=read("package.json"); const subs=readdirSync("npm",{withFileTypes:true}).filter((entry)=>entry.isDirectory()).map((entry)=>read("npm/"+entry.name+"/package.json")); const cargo=readFileSync("Cargo.toml","utf8").match(/^version = "(.*?)"/m)?.[1]; if(version!==process.argv[1]||version!==cargo||type!=="module"||main!=="index.js"||subs.length!==6||subs.some((sub)=>sub.version!==version||!(sub.name in optionalDependencies)))throw Error("Release version, ESM entry, or native matrix mismatch");' "$release_subject"
+            bunx --no-install napi pre-publish --npm-dir npm --no-gh-release --dry-run
+          fi
       - name: Publish stable release
         run: |
           release_subject="$(git log -1 --format=%s)"

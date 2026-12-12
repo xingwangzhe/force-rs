@@ -333,7 +333,7 @@ test("stackless arena preserves legacy forces across adversarial trees", () => {
       localSeed = (Math.imul(localSeed, 1664525) + 1013904223) >>> 0;
       return localSeed / 0x100000000;
     };
-    let fast = new Float64Array(n * 6 + 1);
+    let fast: Float64Array = new Float64Array(n * 6 + 1);
     for (let i = 0; i < n; i++) {
       for (let axis = 0; axis < 3; axis++) {
         const scale = shape === "clustered" ? 0.005 : shape === "outside-root" ? 1e9 : 3000;
@@ -342,7 +342,7 @@ test("stackless arena preserves legacy forces across adversarial trees", () => {
       }
     }
     fast[n * 6] = 1;
-    let legacy = new Float64Array(fast);
+    let legacy: Float64Array = new Float64Array(fast);
     // Includes duplicate links, self-links, and invalid endpoints.
     const links = new Uint32Array(n * 8);
     for (let i = 0; i < links.length; i++) links[i] = Math.floor(next() * (n + 2));
@@ -377,12 +377,12 @@ test("Morton evaluation order preserves per-node arithmetic and public node orde
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 0x100000000;
   };
-  let ordinary = new Float64Array(n * 6 + 1);
+  let ordinary: Float64Array = new Float64Array(n * 6 + 1);
   for (let i = 0; i < n; i++) {
     for (let axis = 0; axis < 3; axis++) ordinary[i * 6 + axis] = (next() - 0.5) * 10000;
   }
   ordinary[n * 6] = 1;
-  let ordered = new Float64Array(ordinary);
+  let ordered: Float64Array = new Float64Array(ordinary);
   const links = new Uint32Array(n * 6);
   for (let i = 0; i < links.length; i++) links[i] = Math.floor(next() * n);
   const a = createSimulation(links, n);
@@ -393,6 +393,31 @@ test("Morton evaluation order preserves per-node arithmetic and public node orde
     ordered = b.tick(ordered, { ...options, algorithm: "ordered" });
     assert.deepEqual(ordered, ordinary, `tick ${tick}`);
   }
+});
+
+test("octree scheduling preserves every body, including coincident leaves and cutoff", () => {
+  const n = 4097;
+  const state = new Float64Array(n * 6 + 1);
+  const links = new Uint32Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    const b = i * 6;
+    if (i > 199) {
+      state[b] = Math.sin(i) * 15000;
+      state[b + 1] = Math.cos(i) * 20000;
+      state[b + 2] = (i % 17 - 8) * 918;
+    }
+    links[i * 2] = i;
+    links[i * 2 + 1] = i % 31;
+  }
+  state[n * 6] = 1;
+  const options = { ...opts, centerStrength: 0, distanceMax: 10000 };
+  const control = createSimulation(links, n).run(state, { ...options, algorithm: "fast" }, 10, 0);
+  const scheduled = createSimulation(links, n).run(state, { ...options, algorithm: "spatial" }, 10, 0);
+  assert.equal(scheduled.ticks, control.ticks);
+  assert.deepEqual(scheduled.state, control.state);
+  const empty = createSimulation(new Uint32Array(), 0);
+  assert.deepEqual(empty.tick(new Float64Array([1]), { ...options, algorithm: "spatial" }),
+    empty.tick(new Float64Array([1]), { ...options, algorithm: "fast" }));
 });
 
 test("batched simulation matches individual ticks and the exact cooling stop", () => {
@@ -409,7 +434,7 @@ test("batched simulation matches individual ticks and the exact cooling stop", (
   initial[n * 6] = 1;
   const options = { ...opts, centerStrength: 0 };
   const individual = createSimulation(links, n);
-  let expected = new Float64Array(initial);
+  let expected: Float64Array = new Float64Array(initial);
   let ticks = 0;
   do {
     expected = individual.tick(expected, options);

@@ -20,8 +20,9 @@ for (const stage of ["baseline", "optimized"]) {
   );
   if (warm.error || warm.status !== 0) throw warm.error ?? new Error(warm.stderr);
 }
-const samples = { baseline: [], optimized: [] };
-for (const stage of ["baseline", "optimized", "optimized", "baseline", "baseline", "optimized"]) {
+type Stage = "baseline" | "optimized";
+const samples: Record<Stage, Record<string, number[]>[]> = { baseline: [], optimized: [] };
+for (const stage of ["baseline", "optimized", "optimized", "baseline", "baseline", "optimized"] as const) {
   const result = spawnSync(
     process.execPath,
     ["--experimental-strip-types", join(root, "scripts", "pgo-workload.ts"), "benchmark"],
@@ -38,7 +39,7 @@ for (const stage of ["baseline", "optimized", "optimized", "baseline", "baseline
   if (result.error || result.status !== 0) throw result.error ?? new Error(result.stderr);
   samples[stage].push(JSON.parse(result.stdout));
 }
-const median = (values) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
+const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
 const workloads = Object.keys(samples.baseline[0]);
 const results = workloads.map((workload) => {
   const baselineMs = median(samples.baseline.flatMap((sample) => sample[workload]));

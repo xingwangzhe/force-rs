@@ -74,3 +74,28 @@ The contiguous builder now tracks occupied children during insertion and combine
 center-of-mass finalization, charge precomputation and preorder emission into one
 pass. Bounded `Simulation.run` batches use two reusable native output buffers;
 intermediate tick results need not become separate JS external arrays.
+
+## Leaf-order scheduling (2026-12-12)
+
+[Burtscher and Pingali, 2011](https://userweb.cs.txstate.edu/~burtscher/papers/gcg11.pdf)
+group nearby queries before independent Barnes–Hut traversals. We adapt the locality
+idea to CPU/Rayon without GPU dependencies: record the inserted leaf of each body,
+then count by the preorder that the existing flatten pass already computes. This
+costs O(bodies + cells) and does not sort the tree, change force summation, increase
+theta, drop edges, or reduce the number of ticks. Scatter results back before the
+same centroid reduction. Multi-body minimum-size leaves, empty graphs and finite
+cutoffs are covered by exact differential tests.
+
+FriendLinks, 31,733 nodes and 67,224 edges, same initial coordinates and options:
+342 ticks to convergence in all runs. Five interleaved pairs on four physical
+P-cores, published 0.3.2 (stripped native binary) vs local 0.3.3 release candidate:
+10.17 s [9.93–10.32] vs 9.13 s [8.93–10.38]. Relative state RMS difference was
+under 1.3e-16, within existing parallel centroid roundoff. A slower outlier was
+retained. This is layout time, not total build or browser time. Reproduce with
+`benchmark/compare-bindings.ts`.
+
+Rechecked stable crate APIs: `barnes-hut-tree` 0.1.3 and `particular` 0.7.0
+do not directly expose this occupancy-weighted force model. `kiddo` 6.3.2 and
+`rstar` 0.14.0 are useful nearest-neighbor/spatial-query indexes but do not produce
+multipole summaries; swapping them would change which long-range interactions
+are evaluated. Rayon 1.12.0 is retained.
