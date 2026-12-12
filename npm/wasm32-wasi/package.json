@@ -1,0 +1,50 @@
+{
+  "name": "@xingwangzhe/force-rs-wasm32-wasi",
+  "version": "0.3.5",
+  "cpu": [
+    "wasm32"
+  ],
+  "main": "force-rs.wasi.cjs",
+  "files": [
+    "force-rs.wasm32-wasi.wasm",
+    "force-rs.wasi.cjs",
+    "force-rs.wasi.d.cts",
+    "force-rs.wasi-browser.js",
+    "wasi-worker.mjs",
+    "wasi-worker-browser.mjs"
+  ],
+  "description": "Rust force-directed 3D graph layout with Barnes-Hut octree, native Rayon parallelism and WASI fallback.",
+  "keywords": [
+    "3d",
+    "barnes-hut",
+    "d3-force",
+    "d3-force-3d",
+    "force-directed",
+    "force-layout",
+    "graph-layout",
+    "napi-rs",
+    "octree",
+    "rust"
+  ],
+  "author": "xingwangzhe",
+  "license": "MIT",
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=23.5.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xingwangzhe/force-rs.git"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "types": "force-rs.wasi.d.cts",
+  "browser": "force-rs.wasi-browser.js",
+  "type": "module",
+  "dependencies": {
+    "@napi-rs/wasm-runtime": "1.3.0",
+    "@emnapi/core": "2.0.0-beta.6",
+    "@emnapi/runtime": "2.0.0-beta.6"
+  }
+}

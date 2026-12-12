@@ -25,16 +25,24 @@ function targetForHost() {
   const { platform, arch } = process;
   if (platform === "darwin" && (arch === "x64" || arch === "arm64"))
     return `darwin-${arch}`;
-  if (platform === "win32" && arch === "x64")
-    return "win32-x64-msvc";
+  if (platform === "win32" && ["x64", "arm64", "ia32"].includes(arch))
+    return `win32-${arch}-msvc`;
+  if (platform === "android" && arch === "arm64")
+    return "android-arm64";
+  if (platform === "android" && arch === "arm")
+    return "android-arm-eabi";
+  if (platform === "freebsd" && arch === "x64")
+    return "freebsd-x64";
   if (platform === "linux") {
     const musl = isMusl();
     if (arch === "x64")
       return musl ? "linux-x64-musl" : "linux-x64-gnu";
-    if (arch === "arm64" && !musl)
-      return "linux-arm64-gnu";
+    if (arch === "arm64")
+      return musl ? "linux-arm64-musl" : "linux-arm64-gnu";
+    if (arch === "arm" && !musl)
+      return "linux-arm-gnueabihf";
   }
-  throw new Error(`@xingwangzhe/force-rs does not include a binding for ${platform}/${arch}`);
+  return;
 }
 function validateBinding(value) {
   const candidate = value;
@@ -43,15 +51,12 @@ function validateBinding(value) {
   }
   return candidate;
 }
-function loadBinding() {
-  const override = process.env.NAPI_RS_NATIVE_LIBRARY_PATH;
-  if (override)
-    return validateBinding(requireNative(override));
-  const target = targetForHost();
+function loadTarget(target) {
+  const local = target === "wasm32-wasi" ? "./force-rs.wasi.cjs" : `./force-rs.${target}.node`;
   const name = `@xingwangzhe/force-rs-${target}`;
   const errors = [];
   try {
-    return validateBinding(requireNative(`./force-rs.${target}.node`));
+    return validateBinding(requireNative(local));
   } catch (error) {
     errors.push(error);
   }
@@ -68,6 +73,30 @@ function loadBinding() {
     errors.push(error);
     throw new AggregateError(errors, `Cannot load ${name}. Install optional dependencies for this platform.`);
   }
+}
+function loadBinding() {
+  const override = process.env.NAPI_RS_NATIVE_LIBRARY_PATH;
+  if (override)
+    return validateBinding(requireNative(override));
+  const force = process.env.NAPI_RS_FORCE_WASI;
+  const flavor = process.env.NAPI_RS_WASI_FLAVOR;
+  const wasi = "wasm32-wasi";
+  if (flavor && flavor !== wasi)
+    throw new Error(`Unsupported WASI flavor: ${flavor}`);
+  if (force === "error" || flavor)
+    return loadTarget(wasi);
+  const native = targetForHost();
+  if (!native)
+    return loadTarget(wasi);
+  const errors = [];
+  for (const target of force === "true" ? [wasi, native] : [native, wasi]) {
+    try {
+      return loadTarget(target);
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  throw new AggregateError(errors, `Cannot load force-rs for ${native} or WASI`);
 }
 var binding = loadBinding();
 var { Simulation, createSimulation, simTick } = binding;

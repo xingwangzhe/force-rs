@@ -51,6 +51,7 @@ const labels: Record<string, string> = {
   "aarch64-apple-darwin": "darwin-arm64",
   "x86_64-pc-windows-msvc": "win32-x64-msvc",
 };
+if (!labels[target]) throw new Error("Use build:native or build:wasi for targets without a PGO training host");
 const binary = join(root, `${pkg.napi.binaryName}.${labels[target]}.node`);
 const output = join(root, "target", "pgo", target);
 const raw = join(output, "raw");

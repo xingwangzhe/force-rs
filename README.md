@@ -29,7 +29,11 @@ Fast force-directed 3D graph layout powered by **Rust + a contiguous Barnes-Hut 
 npm install @xingwangzhe/force-rs
 ```
 
-The root package contains only the ESM loader and types. CI publishes each native binary as a scoped platform package, and npm installs only the matching optional dependency.
+The ESM entry selects one of 13 native addons: macOS x64/arm64, Windows x64/ia32/arm64 (MSVC), Linux x64/arm64 (glibc and musl), Linux armv7 hard-float (glibc), Android arm/arm64 and FreeBSD x64. Each addon ships in its own optional package.
+
+For a WASI-only Node installation in a separate project, use `npm install --cpu=wasm32 @xingwangzhe/force-rs`, then set `NAPI_RS_FORCE_WASI=error` before importing. The optional WASI package targets `wasm32-wasip1-threads` and is normally skipped on native CPUs. The default loader tries native first and falls back to an installed WASI package. Set `NAPI_RS_FORCE_WASI=true` to reverse the order. Inspect `__napiBindingTarget` for the selected backend. For WASI use Node 22.13+ or a newer supported LTS; a browser bundle requires WebAssembly threads and cross-origin isolation.
+
+Set `RAYON_NUM_THREADS` before import to bound worker count. In CI, Linux native and Node WASI share the numerical tests; a separate check counts 1, 2 and 4 WASI workers and compares all 1,024 bodies against the single-thread native result. Native benchmark timings below apply to native execution.
 
 ## API
 

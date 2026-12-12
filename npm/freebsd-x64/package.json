@@ -1,0 +1,40 @@
+{
+  "name": "@xingwangzhe/force-rs-freebsd-x64",
+  "version": "0.3.5",
+  "cpu": [
+    "x64"
+  ],
+  "main": "force-rs.freebsd-x64.node",
+  "files": [
+    "force-rs.freebsd-x64.node"
+  ],
+  "description": "Rust force-directed 3D graph layout with Barnes-Hut octree, native Rayon parallelism and WASI fallback.",
+  "keywords": [
+    "3d",
+    "barnes-hut",
+    "d3-force",
+    "d3-force-3d",
+    "force-directed",
+    "force-layout",
+    "graph-layout",
+    "napi-rs",
+    "octree",
+    "rust"
+  ],
+  "author": "xingwangzhe",
+  "license": "MIT",
+  "engines": {
+    "node": ">= 18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xingwangzhe/force-rs.git"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "os": [
+    "freebsd"
+  ]
+}

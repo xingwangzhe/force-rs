@@ -144,3 +144,7 @@ wasi-worker*.mjs
 !/npm/
 !/npm/*/
 !/npm/*/package.json
+
+/force-rs.wasi.cjs
+/force-rs.wasi.d.cts
+/artifacts/

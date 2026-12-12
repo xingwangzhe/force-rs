@@ -29,7 +29,11 @@
 npm install @xingwangzhe/force-rs
 ```
 
-主包只包含 ESM 加载器和类型声明。CI 将各平台原生二进制发布为独立的作用域子包，npm 只安装当前平台对应的可选依赖。
+ESM 入口按平台加载 13 种原生扩展之一：macOS x64/arm64、Windows x64/ia32/arm64（MSVC）、Linux x64/arm64（glibc 和 musl）、Linux armv7 硬浮点（glibc）、Android arm/arm64，以及 FreeBSD x64。每个平台独立打包。
+
+在独立目录运行 `npm install --cpu=wasm32 @xingwangzhe/force-rs`，再设置 `NAPI_RS_FORCE_WASI=error` 启动 Node，即可强制使用 `wasm32-wasip1-threads`。常规原生平台默认跳过 WASI 可选包。两个后端都安装时，默认先加载原生，失败后尝试 WASI；设为 `NAPI_RS_FORCE_WASI=true` 可调换顺序。`__napiBindingTarget` 显示实际使用的后端。WASI 推荐 Node 22.13+ 或更新的 LTS；浏览器打包需支持 WebAssembly 线程并配置跨源隔离。
+
+导入前用 `RAYON_NUM_THREADS` 控制并行度。CI 对 Linux 原生和 Node WASI 运行同一套数值测试，另行核对 WASI 创建的 1、2、4 个工作线程，并把 1,024 个节点的全部输出与原生单线程结果对比。下方性能数据来自原生版本。
 
 ## API
 

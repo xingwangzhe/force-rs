@@ -5,52 +5,102 @@
     "": {
       "name": "@xingwangzhe/force-rs",
       "devDependencies": {
+        "@emnapi/core": "2.0.0-beta.6",
+        "@emnapi/runtime": "2.0.0-beta.6",
         "@napi-rs/cli": "^3.12.0",
+        "@napi-rs/wasm-runtime": "1.3.0",
+        "@tybys/wasm-util": "^0.11.0",
         "@types/bun": "^1.4.5",
         "@types/node": "^26.6.12",
+        "emnapi": "2.0.0-beta.6",
         "oxlint": "^1.97.0",
         "typescript": "7.0.2",
       },
       "optionalDependencies": {
+        "@xingwangzhe/force-rs-android-arm-eabi": "workspace:*",
+        "@xingwangzhe/force-rs-android-arm64": "workspace:*",
         "@xingwangzhe/force-rs-darwin-arm64": "workspace:*",
         "@xingwangzhe/force-rs-darwin-x64": "workspace:*",
+        "@xingwangzhe/force-rs-freebsd-x64": "workspace:*",
+        "@xingwangzhe/force-rs-linux-arm-gnueabihf": "workspace:*",
         "@xingwangzhe/force-rs-linux-arm64-gnu": "workspace:*",
+        "@xingwangzhe/force-rs-linux-arm64-musl": "workspace:*",
         "@xingwangzhe/force-rs-linux-x64-gnu": "workspace:*",
         "@xingwangzhe/force-rs-linux-x64-musl": "workspace:*",
+        "@xingwangzhe/force-rs-wasm32-wasi": "workspace:*",
+        "@xingwangzhe/force-rs-win32-arm64-msvc": "workspace:*",
+        "@xingwangzhe/force-rs-win32-ia32-msvc": "workspace:*",
         "@xingwangzhe/force-rs-win32-x64-msvc": "workspace:*",
       },
     },
+    "npm/android-arm-eabi": {
+      "name": "@xingwangzhe/force-rs-android-arm-eabi",
+      "version": "0.3.5",
+    },
+    "npm/android-arm64": {
+      "name": "@xingwangzhe/force-rs-android-arm64",
+      "version": "0.3.5",
+    },
     "npm/darwin-arm64": {
       "name": "@xingwangzhe/force-rs-darwin-arm64",
-      "version": "0.3.4",
+      "version": "0.3.5",
     },
     "npm/darwin-x64": {
       "name": "@xingwangzhe/force-rs-darwin-x64",
-      "version": "0.3.4",
+      "version": "0.3.5",
+    },
+    "npm/freebsd-x64": {
+      "name": "@xingwangzhe/force-rs-freebsd-x64",
+      "version": "0.3.5",
+    },
+    "npm/linux-arm-gnueabihf": {
+      "name": "@xingwangzhe/force-rs-linux-arm-gnueabihf",
+      "version": "0.3.5",
     },
     "npm/linux-arm64-gnu": {
       "name": "@xingwangzhe/force-rs-linux-arm64-gnu",
-      "version": "0.3.4",
+      "version": "0.3.5",
+    },
+    "npm/linux-arm64-musl": {
+      "name": "@xingwangzhe/force-rs-linux-arm64-musl",
+      "version": "0.3.5",
     },
     "npm/linux-x64-gnu": {
       "name": "@xingwangzhe/force-rs-linux-x64-gnu",
-      "version": "0.3.4",
+      "version": "0.3.5",
     },
     "npm/linux-x64-musl": {
       "name": "@xingwangzhe/force-rs-linux-x64-musl",
-      "version": "0.3.4",
+      "version": "0.3.5",
+    },
+    "npm/wasm32-wasi": {
+      "name": "@xingwangzhe/force-rs-wasm32-wasi",
+      "version": "0.3.5",
+      "dependencies": {
+        "@emnapi/core": "2.0.0-beta.6",
+        "@emnapi/runtime": "2.0.0-beta.6",
+        "@napi-rs/wasm-runtime": "1.3.0",
+      },
+    },
+    "npm/win32-arm64-msvc": {
+      "name": "@xingwangzhe/force-rs-win32-arm64-msvc",
+      "version": "0.3.5",
+    },
+    "npm/win32-ia32-msvc": {
+      "name": "@xingwangzhe/force-rs-win32-ia32-msvc",
+      "version": "0.3.5",
     },
     "npm/win32-x64-msvc": {
       "name": "@xingwangzhe/force-rs-win32-x64-msvc",
-      "version": "0.3.4",
+      "version": "0.3.5",
     },
   },
   "packages": {
-    "@emnapi/core": ["@emnapi/core@2.0.0-beta.3", "", { "dependencies": { "@emnapi/wasi-threads": "2.2.0", "tslib": "^2.4.0" } }, "sha512-KA+gOBtbifRATmUa/Gpf5C2B2EJ0r4brHUT3XSgACeHREcuiObXH56xd+B3fFsEFbUT04VBEe6MuZiCtMp0tQg=="],
+    "@emnapi/core": ["@emnapi/core@2.0.0-beta.6", "", { "dependencies": { "@emnapi/wasi-threads": "2.3.0", "tslib": "^2.4.0" } }, "sha512-gy6sVz/5Zd8ng/46NqnYvef/vGK36Xl4u42VikNBXC2w+T2ISp8x2yRG7yhSEMKTAlAcih3wv4CttlRV8Mg3LA=="],
 
-    "@emnapi/runtime": ["@emnapi/runtime@2.0.0-beta.3", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-ayb/PyyLzpwRyFVxeC0uoEHu59QlB1iWGcGsOpXQcaB/Dc+uGfBmNmpCHp3HmTT0t8lSsMmg3j7+tdJW/TlHjQ=="],
+    "@emnapi/runtime": ["@emnapi/runtime@2.0.0-beta.6", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-V2j0kebemt51/qkCE7vG9O+XERr8PGKExGEV1JiaCyF/l03+8hAD22gxZkb1YfOQmfcJnrg2WresbRIx3M+TiA=="],
 
-    "@emnapi/wasi-threads": ["@emnapi/wasi-threads@2.2.0", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw=="],
+    "@emnapi/wasi-threads": ["@emnapi/wasi-threads@2.3.0", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-fROxOJj+d7zgWn3oX53EV7ivZoHXQh6JxmtKKp5WmbiymusFC9aZSEujS1LjHHgxxCwxLhGn2Mtb+KknBq1ICw=="],
 
     "@inquirer/ansi": ["@inquirer/ansi@2.1.0", "", {}, "sha512-63GU5AD9KhNbWM0jlhHoMJTEFck2upFOPxHlnCKf3xYTV3rjTUUQfodihmTnfYQzMLS29oy8lK/gA1eJgu4bhA=="],
 
@@ -158,7 +208,7 @@
 
     "@napi-rs/tar-win32-x64-msvc": ["@napi-rs/tar-win32-x64-msvc@1.1.3", "", { "os": "win32", "cpu": "x64" }, "sha512-Iq/zg92fzXEX7ajcjg2cnAf3YIVR6osfqd7OWucIEWg1NdtA2t2C4Eg8AiDgxHp9/ym+YQ+w5TMhAqJ5FCGo+A=="],
 
-    "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.7", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3" } }, "sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ=="],
+    "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.3.0", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6" } }, "sha512-S3gO1nTb64lybyfaHQ4MCRqCvNK34ikSCjkd56vZfSYbOpAHJ+C8Word1j98tZ2J0U8Ao8tG/d4uhSusnNbjNA=="],
 
     "@napi-rs/wasm-tools": ["@napi-rs/wasm-tools@1.1.2", "", { "optionalDependencies": { "@napi-rs/wasm-tools-android-arm-eabi": "1.1.2", "@napi-rs/wasm-tools-android-arm64": "1.1.2", "@napi-rs/wasm-tools-darwin-arm64": "1.1.2", "@napi-rs/wasm-tools-darwin-x64": "1.1.2", "@napi-rs/wasm-tools-freebsd-x64": "1.1.2", "@napi-rs/wasm-tools-linux-arm64-gnu": "1.1.2", "@napi-rs/wasm-tools-linux-arm64-musl": "1.1.2", "@napi-rs/wasm-tools-linux-x64-gnu": "1.1.2", "@napi-rs/wasm-tools-linux-x64-musl": "1.1.2", "@napi-rs/wasm-tools-wasm32-wasi": "1.1.2", "@napi-rs/wasm-tools-win32-arm64-msvc": "1.1.2", "@napi-rs/wasm-tools-win32-ia32-msvc": "1.1.2", "@napi-rs/wasm-tools-win32-x64-msvc": "1.1.2" } }, "sha512-VM6AVh5aYrUZtadC/ozmyx6lr1mE5RKqBXSrF6HkTrft9wFhHKD8hcKJ9v7QeA0H0QX5Og/7L21hILAICqFLww=="],
 
@@ -250,7 +300,7 @@
 
     "@oxlint/binding-win32-x64-msvc": ["@oxlint/binding-win32-x64-msvc@1.97.0", "", { "os": "win32", "cpu": "x64" }, "sha512-zLJxu29XS+qosbfcKiwCap8tuHmSpGAWY3HYKSg60rd4xaEOucVqqlJaU6Ee60zPivahQGOHrfKxro5n5p59ww=="],
 
-    "@tybys/wasm-util": ["@tybys/wasm-util@0.10.5", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA=="],
+    "@tybys/wasm-util": ["@tybys/wasm-util@0.11.0", "", {}, "sha512-oZBODGcCWOTG/dwGvFD4g64CORqLPRFHqVNvBDUo6dtA5mXvdEdj58FxHhgxlGBuuRXmcYoL1qTlx0+HyVS+2w=="],
 
     "@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
 
@@ -296,15 +346,31 @@
 
     "@typescript/typescript-win32-x64": ["@typescript/typescript-win32-x64@7.0.2", "", { "os": "win32", "cpu": "x64" }, "sha512-0BQ3HkAHHlKLSp1qRvf3SUhGpGsDuhB/jgFw75guyqbxJqEaS0Cw/VFO8i2nHglJUzQCRtMMR/IBAKE3ETMC4g=="],
 
+    "@xingwangzhe/force-rs-android-arm-eabi": ["@xingwangzhe/force-rs-android-arm-eabi@workspace:npm/android-arm-eabi"],
+
+    "@xingwangzhe/force-rs-android-arm64": ["@xingwangzhe/force-rs-android-arm64@workspace:npm/android-arm64"],
+
     "@xingwangzhe/force-rs-darwin-arm64": ["@xingwangzhe/force-rs-darwin-arm64@workspace:npm/darwin-arm64"],
 
     "@xingwangzhe/force-rs-darwin-x64": ["@xingwangzhe/force-rs-darwin-x64@workspace:npm/darwin-x64"],
 
+    "@xingwangzhe/force-rs-freebsd-x64": ["@xingwangzhe/force-rs-freebsd-x64@workspace:npm/freebsd-x64"],
+
+    "@xingwangzhe/force-rs-linux-arm-gnueabihf": ["@xingwangzhe/force-rs-linux-arm-gnueabihf@workspace:npm/linux-arm-gnueabihf"],
+
     "@xingwangzhe/force-rs-linux-arm64-gnu": ["@xingwangzhe/force-rs-linux-arm64-gnu@workspace:npm/linux-arm64-gnu"],
+
+    "@xingwangzhe/force-rs-linux-arm64-musl": ["@xingwangzhe/force-rs-linux-arm64-musl@workspace:npm/linux-arm64-musl"],
 
     "@xingwangzhe/force-rs-linux-x64-gnu": ["@xingwangzhe/force-rs-linux-x64-gnu@workspace:npm/linux-x64-gnu"],
 
     "@xingwangzhe/force-rs-linux-x64-musl": ["@xingwangzhe/force-rs-linux-x64-musl@workspace:npm/linux-x64-musl"],
+
+    "@xingwangzhe/force-rs-wasm32-wasi": ["@xingwangzhe/force-rs-wasm32-wasi@workspace:npm/wasm32-wasi"],
+
+    "@xingwangzhe/force-rs-win32-arm64-msvc": ["@xingwangzhe/force-rs-win32-arm64-msvc@workspace:npm/win32-arm64-msvc"],
+
+    "@xingwangzhe/force-rs-win32-ia32-msvc": ["@xingwangzhe/force-rs-win32-ia32-msvc@workspace:npm/win32-ia32-msvc"],
 
     "@xingwangzhe/force-rs-win32-x64-msvc": ["@xingwangzhe/force-rs-win32-x64-msvc@workspace:npm/win32-x64-msvc"],
 
@@ -325,6 +391,8 @@
     "content-type": ["content-type@3.1.1", "", {}, "sha512-GW4qUsfFo59d0HbUibDlWv5wPz+vAAcaTWbKIuKCf0JkC7wWkSyf8f13IpXn5JkeMlB2P8iTSSIjwXljorg2vA=="],
 
     "debug": ["debug@4.4.3", "https://registry.npmmirror.com/debug/-/debug-4.4.3.tgz", { "dependencies": { "ms": "^2.1.3" }, "peerDependencies": { "supports-color": "*" }, "optionalPeers": ["supports-color"] }, "sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA=="],
+
+    "emnapi": ["emnapi@2.0.0-beta.6", "", { "peerDependencies": { "node-addon-api": ">= 6.1.0" }, "optionalPeers": ["node-addon-api"] }, "sha512-aRurLEYiKZpo8TyMd3IQk94UWf48JoUXO4cSPGK+hALcM1NCaqAdsm3SQC6wSr9UF2TFd9yBdjG1jwIUOX3fJg=="],
 
     "es-toolkit": ["es-toolkit@1.53.2", "", {}, "sha512-iUqZ+NlwH4jUgRmXZUxFBsV/9762TQEa1O4IXLFBmDEjVHScBytKuseX23I0+v9ShZ5MYxEx6WKNzm6IPnex8g=="],
 
@@ -366,9 +434,41 @@
 
     "@napi-rs/cli/typescript": ["typescript@6.0.3", "https://registry.npmmirror.com/typescript/-/typescript-6.0.3.tgz", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw=="],
 
+    "@napi-rs/lzma-wasm32-wasi/@emnapi/core": ["@emnapi/core@2.0.0-beta.3", "", { "dependencies": { "@emnapi/wasi-threads": "2.2.0", "tslib": "^2.4.0" } }, "sha512-KA+gOBtbifRATmUa/Gpf5C2B2EJ0r4brHUT3XSgACeHREcuiObXH56xd+B3fFsEFbUT04VBEe6MuZiCtMp0tQg=="],
+
+    "@napi-rs/lzma-wasm32-wasi/@emnapi/runtime": ["@emnapi/runtime@2.0.0-beta.3", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-ayb/PyyLzpwRyFVxeC0uoEHu59QlB1iWGcGsOpXQcaB/Dc+uGfBmNmpCHp3HmTT0t8lSsMmg3j7+tdJW/TlHjQ=="],
+
+    "@napi-rs/lzma-wasm32-wasi/@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.7", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3" } }, "sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ=="],
+
+    "@napi-rs/tar-wasm32-wasi/@emnapi/core": ["@emnapi/core@2.0.0-beta.3", "", { "dependencies": { "@emnapi/wasi-threads": "2.2.0", "tslib": "^2.4.0" } }, "sha512-KA+gOBtbifRATmUa/Gpf5C2B2EJ0r4brHUT3XSgACeHREcuiObXH56xd+B3fFsEFbUT04VBEe6MuZiCtMp0tQg=="],
+
+    "@napi-rs/tar-wasm32-wasi/@emnapi/runtime": ["@emnapi/runtime@2.0.0-beta.3", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-ayb/PyyLzpwRyFVxeC0uoEHu59QlB1iWGcGsOpXQcaB/Dc+uGfBmNmpCHp3HmTT0t8lSsMmg3j7+tdJW/TlHjQ=="],
+
+    "@napi-rs/tar-wasm32-wasi/@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.7", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3" } }, "sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ=="],
+
+    "@napi-rs/wasm-runtime/@tybys/wasm-util": ["@tybys/wasm-util@0.10.5", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA=="],
+
+    "@napi-rs/wasm-tools-wasm32-wasi/@emnapi/core": ["@emnapi/core@2.0.0-beta.3", "", { "dependencies": { "@emnapi/wasi-threads": "2.2.0", "tslib": "^2.4.0" } }, "sha512-KA+gOBtbifRATmUa/Gpf5C2B2EJ0r4brHUT3XSgACeHREcuiObXH56xd+B3fFsEFbUT04VBEe6MuZiCtMp0tQg=="],
+
+    "@napi-rs/wasm-tools-wasm32-wasi/@emnapi/runtime": ["@emnapi/runtime@2.0.0-beta.3", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-ayb/PyyLzpwRyFVxeC0uoEHu59QlB1iWGcGsOpXQcaB/Dc+uGfBmNmpCHp3HmTT0t8lSsMmg3j7+tdJW/TlHjQ=="],
+
+    "@napi-rs/wasm-tools-wasm32-wasi/@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.7", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3" } }, "sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ=="],
+
     "@octokit/plugin-paginate-rest/@octokit/types": ["@octokit/types@16.0.0", "https://registry.npmmirror.com/@octokit/types/-/types-16.0.0.tgz", { "dependencies": { "@octokit/openapi-types": "^27.0.0" } }, "sha512-sKq+9r1Mm4efXW1FCk7hFSeJo4QKreL/tTbR0rz/qx/r1Oa2VV83LTA/H/MuCOX7uCIJmQVRKBcbmWoySjAnSg=="],
 
     "@octokit/plugin-rest-endpoint-methods/@octokit/types": ["@octokit/types@16.0.0", "https://registry.npmmirror.com/@octokit/types/-/types-16.0.0.tgz", { "dependencies": { "@octokit/openapi-types": "^27.0.0" } }, "sha512-sKq+9r1Mm4efXW1FCk7hFSeJo4QKreL/tTbR0rz/qx/r1Oa2VV83LTA/H/MuCOX7uCIJmQVRKBcbmWoySjAnSg=="],
+
+    "@napi-rs/lzma-wasm32-wasi/@emnapi/core/@emnapi/wasi-threads": ["@emnapi/wasi-threads@2.2.0", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw=="],
+
+    "@napi-rs/lzma-wasm32-wasi/@napi-rs/wasm-runtime/@tybys/wasm-util": ["@tybys/wasm-util@0.10.5", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA=="],
+
+    "@napi-rs/tar-wasm32-wasi/@emnapi/core/@emnapi/wasi-threads": ["@emnapi/wasi-threads@2.2.0", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw=="],
+
+    "@napi-rs/tar-wasm32-wasi/@napi-rs/wasm-runtime/@tybys/wasm-util": ["@tybys/wasm-util@0.10.5", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA=="],
+
+    "@napi-rs/wasm-tools-wasm32-wasi/@emnapi/core/@emnapi/wasi-threads": ["@emnapi/wasi-threads@2.2.0", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw=="],
+
+    "@napi-rs/wasm-tools-wasm32-wasi/@napi-rs/wasm-runtime/@tybys/wasm-util": ["@tybys/wasm-util@0.10.5", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA=="],
 
     "@octokit/plugin-paginate-rest/@octokit/types/@octokit/openapi-types": ["@octokit/openapi-types@27.0.0", "https://registry.npmmirror.com/@octokit/openapi-types/-/openapi-types-27.0.0.tgz", {}, "sha512-whrdktVs1h6gtR+09+QsNk2+FO+49j6ga1c55YZudfEG+oKJVvJLQi3zkOm5JjiUXAagWK2tI2kTGKJ2Ys7MGA=="],
 

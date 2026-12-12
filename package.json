@@ -1,7 +1,7 @@
 {
   "name": "@xingwangzhe/force-rs",
-  "version": "0.3.4",
-  "description": "Fast Rust force-directed 3D graph layout with a Barnes-Hut octree and Rayon. Installs only the native binary for your platform.",
+  "version": "0.3.5",
+  "description": "Rust force-directed 3D graph layout with Barnes-Hut octree, native Rayon parallelism and WASI fallback.",
   "keywords": [
     "3d",
     "barnes-hut",
@@ -23,7 +23,8 @@
   },
   "files": [
     "index.d.ts",
-    "index.js"
+    "index.js",
+    "browser.js"
   ],
   "main": "index.js",
   "types": "index.d.ts",
@@ -31,30 +32,44 @@
     "build": "bun run build:bridge && bun run build:native",
     "test": "node --experimental-strip-types --test force.test.ts",
     "benchmark": "bun run benchmark.ts",
-    "lint": "oxlint",
+    "lint": "oxlint --ignore-pattern=force-rs.wasi* --ignore-pattern=wasi-worker* --ignore-pattern=artifacts --ignore-pattern=npm",
     "artifacts": "napi artifacts",
     "build:pgo": "bun run scripts/build-pgo.ts",
     "benchmark:pgo": "bun run scripts/build-pgo.ts --compare",
     "prepublishOnly": "napi pre-publish --npm-dir npm --tag-style npm --no-gh-release",
     "build:bridge": "bun build bridge.ts --target=node --format=esm --outfile=index.js --banner='// Generated from bridge.ts by Bun. Do not edit.'",
-    "build:native": "napi build --platform --release --no-js"
+    "build:native": "napi build --platform --release --no-js",
+    "build:wasi": "napi build --platform --release --target wasm32-wasip1-threads --no-js --no-root-dts"
   },
   "devDependencies": {
     "@napi-rs/cli": "^3.12.0",
     "oxlint": "^1.97.0",
     "typescript": "7.0.2",
     "@types/node": "^26.6.12",
-    "@types/bun": "^1.4.5"
+    "@types/bun": "^1.4.5",
+    "@emnapi/core": "2.0.0-beta.6",
+    "@emnapi/runtime": "2.0.0-beta.6",
+    "@napi-rs/wasm-runtime": "1.3.0",
+    "@tybys/wasm-util": "^0.11.0",
+    "emnapi": "2.0.0-beta.6"
   },
   "napi": {
     "binaryName": "force-rs",
     "targets": [
-      "x86_64-apple-darwin",
-      "aarch64-apple-darwin",
       "x86_64-pc-windows-msvc",
+      "x86_64-apple-darwin",
       "x86_64-unknown-linux-gnu",
       "x86_64-unknown-linux-musl",
-      "aarch64-unknown-linux-gnu"
+      "aarch64-unknown-linux-gnu",
+      "i686-pc-windows-msvc",
+      "armv7-unknown-linux-gnueabihf",
+      "aarch64-apple-darwin",
+      "aarch64-linux-android",
+      "x86_64-unknown-freebsd",
+      "aarch64-unknown-linux-musl",
+      "aarch64-pc-windows-msvc",
+      "armv7-linux-androideabi",
+      "wasm32-wasip1-threads"
     ]
   },
   "engines": {
@@ -68,11 +83,20 @@
     "npm/*"
   ],
   "optionalDependencies": {
-    "@xingwangzhe/force-rs-linux-x64-gnu": "workspace:*",
-    "@xingwangzhe/force-rs-win32-x64-msvc": "workspace:*",
-    "@xingwangzhe/force-rs-linux-x64-musl": "workspace:*",
-    "@xingwangzhe/force-rs-linux-arm64-gnu": "workspace:*",
+    "@xingwangzhe/force-rs-android-arm-eabi": "workspace:*",
+    "@xingwangzhe/force-rs-android-arm64": "workspace:*",
     "@xingwangzhe/force-rs-darwin-arm64": "workspace:*",
-    "@xingwangzhe/force-rs-darwin-x64": "workspace:*"
-  }
+    "@xingwangzhe/force-rs-darwin-x64": "workspace:*",
+    "@xingwangzhe/force-rs-freebsd-x64": "workspace:*",
+    "@xingwangzhe/force-rs-linux-arm-gnueabihf": "workspace:*",
+    "@xingwangzhe/force-rs-linux-arm64-gnu": "workspace:*",
+    "@xingwangzhe/force-rs-linux-arm64-musl": "workspace:*",
+    "@xingwangzhe/force-rs-linux-x64-gnu": "workspace:*",
+    "@xingwangzhe/force-rs-linux-x64-musl": "workspace:*",
+    "@xingwangzhe/force-rs-wasm32-wasi": "workspace:*",
+    "@xingwangzhe/force-rs-win32-arm64-msvc": "workspace:*",
+    "@xingwangzhe/force-rs-win32-ia32-msvc": "workspace:*",
+    "@xingwangzhe/force-rs-win32-x64-msvc": "workspace:*"
+  },
+  "browser": "browser.js"
 }

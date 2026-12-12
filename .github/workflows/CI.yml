@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - name: Setup node
         uses: actions/setup-node@v7.0.0
         with:
@@ -43,6 +43,8 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Compile the TypeScript ESM bridge
         run: bun run build:bridge
+      - name: Check bridge parity (other runners use the committed ESM)
+        run: git diff --exit-code -- index.js
       - name: Oxlint
         run: bun run lint
       - name: TypeScript (ESM and tooling)
@@ -74,13 +76,34 @@ jobs:
           - host: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
             build: bun run build:pgo --select --target aarch64-unknown-linux-gnu --zig-glibc 2.17
+          - host: windows-latest
+            target: i686-pc-windows-msvc
+            build: bun run build:native --target i686-pc-windows-msvc
+          - host: windows-latest
+            target: aarch64-pc-windows-msvc
+            build: bun run build:native --target aarch64-pc-windows-msvc
+          - host: ubuntu-latest
+            target: armv7-unknown-linux-gnueabihf
+            build: bun run build:native --target armv7-unknown-linux-gnueabihf --use-napi-cross
+          - host: ubuntu-latest
+            target: aarch64-unknown-linux-musl
+            build: bun run build:native --target aarch64-unknown-linux-musl -x
+          - host: ubuntu-latest
+            target: aarch64-linux-android
+            build: bun run build:native --target aarch64-linux-android
+          - host: ubuntu-latest
+            target: armv7-linux-androideabi
+            build: bun run build:native --target armv7-linux-androideabi
+          - host: ubuntu-latest
+            target: wasm32-wasip1-threads
+            build: bun run build:wasi
     name: stable - ${{ matrix.settings.target }} - node@24
     runs-on: ${{ matrix.settings.host }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - name: Setup node
         uses: actions/setup-node@v7.0.0
         with:
@@ -121,6 +144,7 @@ jobs:
         run: ${{ matrix.settings.build }}
         shell: bash
       - name: Upload PGO build record
+        if: startsWith(matrix.settings.build, 'bun run build:pgo')
         uses: actions/upload-artifact@v7.0.1
         with:
           name: pgo-${{ matrix.settings.target }}
@@ -132,8 +156,66 @@ jobs:
         uses: actions/upload-artifact@v7.0.1
         with:
           name: bindings-${{ matrix.settings.target }}
-          path: ${{ env.APP_NAME }}.*.node
+          path: |
+            ${{ env.APP_NAME }}.*.node
+            ${{ env.APP_NAME }}.wasm32-wasi.wasm
+            ${{ env.APP_NAME }}.wasi.cjs
+            ${{ env.APP_NAME }}.wasi.d.cts
+            ${{ env.APP_NAME }}.wasi-browser.js
+            wasi-worker*.mjs
           if-no-files-found: error
+  build-freebsd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: cross-platform-actions/action@v1.8.0
+        with:
+          operating_system: freebsd
+          version: '15.0'
+          memory: 8G
+          cpu_count: 3
+          shell: bash
+          run: |
+            set -eu
+            sudo pkg install -y -f curl node libnghttp2 npm cmake
+            curl https://sh.rustup.rs -sSf --output rustup.sh
+            sh rustup.sh -y --profile minimal --default-toolchain stable
+            source "$HOME/.cargo/env"
+            cargo build --release --locked
+            cp target/release/libforce_rs.so force-rs.freebsd-x64.node
+            node --experimental-strip-types --test force.test.ts
+            cargo clean
+      - uses: actions/upload-artifact@v7.0.1
+        with:
+          name: bindings-x86_64-unknown-freebsd
+          path: force-rs.freebsd-x64.node
+          if-no-files-found: error
+  test-wasi:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: oven-sh/setup-bun@v2.2.0
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: bun install --frozen-lockfile
+      - run: bun run build:bridge
+      - uses: actions/download-artifact@v8.0.1
+        with:
+          name: bindings-wasm32-wasip1-threads
+      - uses: actions/download-artifact@v8.0.1
+        with:
+          name: bindings-x86_64-unknown-linux-gnu
+      - run: node --experimental-strip-types scripts/test-wasi.ts
+      - run: node --experimental-strip-types --test force.test.ts
+        env:
+          NAPI_RS_FORCE_WASI: error
+          RAYON_NUM_THREADS: '2'
   test-macOS-windows-binding:
     name: Test bindings on ${{ matrix.settings.target }} - node@${{ matrix.node }}
     needs:
@@ -148,22 +230,28 @@ jobs:
             target: aarch64-apple-darwin
           - host: windows-latest
             target: x86_64-pc-windows-msvc
+          - host: windows-11-arm
+            target: aarch64-pc-windows-msvc
         node:
+          - "22"
           - "24"
           - "26"
     runs-on: ${{ matrix.settings.host }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: oven-sh/setup-bun@v2.2.0
+        if: matrix.settings.host != 'windows-11-arm'
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - name: Setup node
         uses: actions/setup-node@v7.0.0
         with:
           node-version: ${{ matrix.node }}
       - name: Install dependencies
+        if: matrix.settings.host != 'windows-11-arm'
         run: bun install --frozen-lockfile
       - name: Compile the TypeScript ESM bridge
+        if: matrix.settings.host != 'windows-11-arm'
         run: bun run build:bridge
       - name: Download artifacts
         uses: actions/download-artifact@v8.0.1
@@ -176,6 +264,7 @@ jobs:
       - name: Test bindings
         run: node --experimental-strip-types --test force.test.ts
       - name: Test native ESM under Bun
+        if: matrix.settings.host != 'windows-11-arm'
         run: bun test force.test.ts
   test-linux-binding:
     name: Test ${{ matrix.target }} - node@${{ matrix.node }}
@@ -188,7 +277,12 @@ jobs:
           - x86_64-unknown-linux-gnu
           - x86_64-unknown-linux-musl
           - aarch64-unknown-linux-gnu
+          - aarch64-unknown-linux-musl
+        include:
+          - target: armv7-unknown-linux-gnueabihf
+            node: "22"
         node:
+          - "22"
           - "24"
           - "26"
     runs-on: ${{ contains(matrix.target, 'aarch64') && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
@@ -196,7 +290,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - name: Setup node
         uses: actions/setup-node@v7.0.0
         with:
@@ -207,6 +301,8 @@ jobs:
           node -e "
             if ('${{ matrix.target }}'.startsWith('aarch64')) {
               console.log('PLATFORM=linux/arm64')
+            } else if ('${{ matrix.target }}'.startsWith('armv7')) {
+              console.log('PLATFORM=linux/arm/v7')
             } else {
               console.log('PLATFORM=linux/amd64')
             }
@@ -230,6 +326,10 @@ jobs:
       - name: List packages
         run: ls -R .
         shell: bash
+      - uses: docker/setup-qemu-action@v4
+        if: startsWith(matrix.target, 'armv7')
+        with:
+          platforms: arm
       - name: Test bindings
         uses: tj-actions/docker-run@v2.2.1
         with:
@@ -246,7 +346,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - name: Setup node
         uses: actions/setup-node@v7.0.0
         with:
@@ -283,11 +383,13 @@ jobs:
       - benchmark
       - test-macOS-windows-binding
       - test-linux-binding
+      - test-wasi
+      - build-freebsd
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: latest
+          bun-version: "1.4.5"
       - name: Setup node
         uses: actions/setup-node@v7.0.0
         with:
@@ -304,29 +406,22 @@ jobs:
         uses: actions/download-artifact@v8.0.1
         with:
           path: artifacts
-      - name: Move artifacts to root
-        run: |
-          find artifacts -type f \( -name "*.node" -o -name "*.wasm" \) -exec cp {} . \;
-      - name: Split platform packages
-        run: bunx --no-install napi artifacts --output-dir artifacts --npm-dir npm
-      - name: List packages
-        run: ls -la *.node 2>/dev/null || true
-        shell: bash
-      - name: Verify release versions and native package plan
+          pattern: bindings-*
+      - name: Split and validate all packages
         shell: bash
         run: |
-          release_subject="$(git log -1 --format=%s)"
-          if [[ "$release_subject" =~ ^[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.+-]+)?$ ]]; then
-            node --input-type=module -e 'import {readFileSync,readdirSync} from "node:fs"; const read=(f)=>JSON.parse(readFileSync(f,"utf8")); const {version,type,main,optionalDependencies}=read("package.json"); const subs=readdirSync("npm",{withFileTypes:true}).filter((entry)=>entry.isDirectory()).map((entry)=>read("npm/"+entry.name+"/package.json")); const cargo=readFileSync("Cargo.toml","utf8").match(/^version = "(.*?)"/m)?.[1]; if(version!==process.argv[1]||version!==cargo||type!=="module"||main!=="index.js"||subs.length!==6||subs.some((sub)=>sub.version!==version||!(sub.name in optionalDependencies)))throw Error("Release version, ESM entry, or native matrix mismatch");' "$release_subject"
-            bunx --no-install napi pre-publish --npm-dir npm --no-gh-release --dry-run
-            bun scripts/test-packed.ts
-          fi
+          # Bun links the runtime peers here; napi validates a symlink-free release tree.
+          if [ -d npm/wasm32-wasi/node_modules ]; then mv npm/wasm32-wasi/node_modules "$RUNNER_TEMP/force-wasi-peers"; fi
+          bunx --no-install napi artifacts --output-dir artifacts --npm-dir npm
+          bunx --no-install napi pre-publish --npm-dir npm --tag-style npm --no-gh-release --skip-optional-publish
+          bun run build:bridge
+          node --experimental-strip-types scripts/test-packed.ts
+          PACK_ONLY=1 node --experimental-strip-types scripts/publish-trusted.ts "$(node -p 'require("./package.json").version')"
       - name: Publish platform tarballs and main package via OIDC
         shell: bash
         run: |
           release_subject="$(git log -1 --format=%s)"
           if [[ "$release_subject" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            bunx --no-install napi pre-publish --npm-dir npm --tag-style npm --no-gh-release --skip-optional-publish
             unset NODE_AUTH_TOKEN NPM_TOKEN
             node --experimental-strip-types scripts/publish-trusted.ts "$release_subject"
           else

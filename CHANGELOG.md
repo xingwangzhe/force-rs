@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.5
+
+- Expand coverage to the 14 napi-rs template targets, keeping PGO selection on the original six hosts.
+- Add the threaded WASI runtime, browser entry, native/WASI parity tests and packed-package checks before OIDC publication.
+
 ## 0.3.4
 
 - Use Rust edition 2024 and a TypeScript 7 bridge compiled into Node-compatible ESM by Bun. Native builds no longer overwrite the bridge.
