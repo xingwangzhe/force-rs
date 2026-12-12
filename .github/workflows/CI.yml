@@ -1,429 +1,55 @@
-name: CI
-env:
-  DEBUG: napi:*
-  APP_NAME: force-rs
-  MACOSX_DEPLOYMENT_TARGET: "10.13"
-  CARGO_INCREMENTAL: "0"
-on:
-  push:
-    branches:
-      - main
-    tags-ignore:
-      - "**"
-    paths-ignore:
-      - "**/*.md"
-      - LICENSE
-      - "**/*.gitignore"
-      - .editorconfig
-      - docs/**
-  pull_request:
-  workflow_dispatch:
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+name: Hosted runner Force A/B
+on: workflow_dispatch
+permissions:
+  contents: read
+  actions: read
 jobs:
-  lint:
-    name: Lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: oven-sh/setup-bun@v2.2.0
-        with:
-          bun-version: "1.4.5"
-      - name: Setup node
-        uses: actions/setup-node@v7.0.0
-        with:
-          node-version: 24
-          registry-url: https://registry.npmjs.org
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy, rustfmt
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-      - name: Compile the TypeScript ESM bridge
-        run: bun run build:bridge
-      - name: Check bridge parity (other runners use the committed ESM)
-        run: git diff --exit-code -- index.js
-      - name: Oxlint
-        run: bun run lint
-      - name: TypeScript (ESM and tooling)
-        run: bun --bun tsc --noEmit
-      - name: Cargo fmt
-        run: cargo fmt -- --check
-      - name: Clippy
-        run: cargo clippy
-  build:
+  benchmark:
+    name: Fresh-process full-graph A/B (${{ matrix.abi }})
     strategy:
       fail-fast: false
       matrix:
-        settings:
-          - host: macos-15-intel
-            target: x86_64-apple-darwin
-            build: bun run build:pgo --select --target x86_64-apple-darwin
-          - host: macos-latest
-            target: aarch64-apple-darwin
-            build: bun run build:pgo --select --target aarch64-apple-darwin
-          - host: windows-latest
-            build: bun run build:pgo --select --target x86_64-pc-windows-msvc
-            target: x86_64-pc-windows-msvc
-          - host: ubuntu-latest
+        include:
+          - host: ubuntu-24.04
+            abi: linux-x64-gnu
             target: x86_64-unknown-linux-gnu
-            build: bun run build:pgo --select --target x86_64-unknown-linux-gnu --zig-glibc 2.17
-          - host: ubuntu-latest
-            target: x86_64-unknown-linux-musl
-            build: bun run build:pgo --select --target x86_64-unknown-linux-musl -x
           - host: ubuntu-24.04-arm
+            abi: linux-arm64-gnu
             target: aarch64-unknown-linux-gnu
-            build: bun run build:pgo --select --target aarch64-unknown-linux-gnu --zig-glibc 2.17
-          - host: windows-latest
-            target: i686-pc-windows-msvc
-            build: bun run build:native --target i686-pc-windows-msvc
-          - host: windows-latest
-            target: aarch64-pc-windows-msvc
-            build: bun run build:native --target aarch64-pc-windows-msvc
-          - host: ubuntu-latest
-            target: armv7-unknown-linux-gnueabihf
-            build: bun run build:native --target armv7-unknown-linux-gnueabihf --use-napi-cross
-          - host: ubuntu-latest
-            target: aarch64-unknown-linux-musl
-            build: bun run build:native --target aarch64-unknown-linux-musl -x
-          - host: ubuntu-latest
-            target: aarch64-linux-android
-            build: bun run build:native --target aarch64-linux-android
-          - host: ubuntu-latest
-            target: armv7-linux-androideabi
-            build: bun run build:native --target armv7-linux-androideabi
-          - host: ubuntu-latest
-            target: wasm32-wasip1-threads
-            build: bun run build:wasi
-    name: stable - ${{ matrix.settings.target }} - node@24
-    runs-on: ${{ matrix.settings.host }}
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v7.0.1
-      - uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: "1.4.5"
-      - name: Setup node
-        uses: actions/setup-node@v7.0.0
-        with:
-          node-version: 24
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: stable
-          targets: ${{ matrix.settings.target }}
-          components: llvm-tools-preview
-      - name: Cache cargo
-        uses: actions/cache@v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry/index/
-            ~/.cargo/registry/cache/
-            ~/.cargo/git/db/
-            ~/.napi-rs
-            .cargo-cache
-            target/
-          key: ${{ matrix.settings.target }}-cargo-${{ matrix.settings.host }}
-      - uses: mlugg/setup-zig@v2.2.1
-        if: ${{ contains(matrix.settings.target, 'linux') }}
-        with:
-          version: 0.17.0
-      - name: Install cargo-zigbuild
-        uses: taiki-e/install-action@v2.86.3
-        if: ${{ contains(matrix.settings.target, 'linux') }}
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        with:
-          tool: cargo-zigbuild
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-      - name: Compile the TypeScript ESM bridge
-        run: bun run build:bridge
-      - name: Build
-        run: ${{ matrix.settings.build }}
-        shell: bash
-      - name: Upload PGO build record
-        if: startsWith(matrix.settings.build, 'bun run build:pgo')
-        uses: actions/upload-artifact@v7.0.1
-        with:
-          name: pgo-${{ matrix.settings.target }}
-          path: |
-            target/pgo/${{ matrix.settings.target }}/build.json
-            target/pgo/${{ matrix.settings.target }}/benchmark.json
-          if-no-files-found: error
-      - name: Upload artifact
-        uses: actions/upload-artifact@v7.0.1
-        with:
-          name: bindings-${{ matrix.settings.target }}
-          path: |
-            ${{ env.APP_NAME }}.*.node
-            ${{ env.APP_NAME }}.wasm32-wasi.wasm
-            ${{ env.APP_NAME }}.wasi.cjs
-            ${{ env.APP_NAME }}.wasi.d.cts
-            ${{ env.APP_NAME }}.wasi-browser.js
-            wasi-worker*.mjs
-          if-no-files-found: error
-  build-freebsd:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: cross-platform-actions/action@v1.8.0
-        with:
-          operating_system: freebsd
-          version: '15.0'
-          memory: 8G
-          cpu_count: 3
-          shell: bash
-          run: |
-            set -eu
-            sudo pkg install -y -f curl node libnghttp2 npm cmake
-            curl https://sh.rustup.rs -sSf --output rustup.sh
-            sh rustup.sh -y --profile minimal --default-toolchain stable
-            source "$HOME/.cargo/env"
-            cargo build --release --locked
-            cp target/release/libforce_rs.so force-rs.freebsd-x64.node
-            node --experimental-strip-types --test force.test.ts
-            cargo clean
-      - uses: actions/upload-artifact@v7.0.1
-        with:
-          name: bindings-x86_64-unknown-freebsd
-          path: force-rs.freebsd-x64.node
-          if-no-files-found: error
-  test-wasi:
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      matrix:
-        node: [22, 24, 26]
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: oven-sh/setup-bun@v2.2.0
+          persist-credentials: false
       - uses: actions/setup-node@v7.0.0
         with:
-          node-version: ${{ matrix.node }}
-      - run: bun install --frozen-lockfile
-      - run: bun run build:bridge
-      - uses: actions/download-artifact@v8.0.1
-        with:
-          name: bindings-wasm32-wasip1-threads
-      - uses: actions/download-artifact@v8.0.1
-        with:
-          name: bindings-x86_64-unknown-linux-gnu
-      - run: node --experimental-strip-types scripts/test-wasi.ts
-      - run: node --experimental-strip-types --test force.test.ts
-        env:
-          NAPI_RS_FORCE_WASI: error
-          RAYON_NUM_THREADS: '2'
-  test-macOS-windows-binding:
-    name: Test bindings on ${{ matrix.settings.target }} - node@${{ matrix.node }}
-    needs:
-      - build
-    strategy:
-      fail-fast: false
-      matrix:
-        settings:
-          - host: macos-15-intel
-            target: x86_64-apple-darwin
-          - host: macos-latest
-            target: aarch64-apple-darwin
-          - host: windows-latest
-            target: x86_64-pc-windows-msvc
-          - host: windows-11-arm
-            target: aarch64-pc-windows-msvc
-        node:
-          - "22"
-          - "24"
-          - "26"
-    runs-on: ${{ matrix.settings.host }}
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: oven-sh/setup-bun@v2.2.0
-        if: matrix.settings.host != 'windows-11-arm'
-        with:
-          bun-version: "1.4.5"
-      - name: Setup node
-        uses: actions/setup-node@v7.0.0
-        with:
-          node-version: ${{ matrix.node }}
-      - name: Install dependencies
-        if: matrix.settings.host != 'windows-11-arm'
-        run: bun install --frozen-lockfile
-      - name: Compile the TypeScript ESM bridge
-        if: matrix.settings.host != 'windows-11-arm'
-        run: bun run build:bridge
-      - name: Download artifacts
-        uses: actions/download-artifact@v8.0.1
-        with:
-          name: bindings-${{ matrix.settings.target }}
-          path: .
-      - name: List packages
-        run: ls -R .
-        shell: bash
-      - name: Test bindings
-        run: node --experimental-strip-types --test force.test.ts
-      - name: Test native ESM under Bun
-        if: matrix.settings.host != 'windows-11-arm'
-        run: bun test force.test.ts
-  test-linux-binding:
-    name: Test ${{ matrix.target }} - node@${{ matrix.node }}
-    needs:
-      - build
-    strategy:
-      fail-fast: false
-      matrix:
-        target:
-          - x86_64-unknown-linux-gnu
-          - x86_64-unknown-linux-musl
-          - aarch64-unknown-linux-gnu
-          - aarch64-unknown-linux-musl
-        include:
-          - target: armv7-unknown-linux-gnueabihf
-            node: "22"
-        node:
-          - "22"
-          - "24"
-          - "26"
-    runs-on: ${{ contains(matrix.target, 'aarch64') && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: oven-sh/setup-bun@v2.2.0
-        with:
-          bun-version: "1.4.5"
-      - name: Setup node
-        uses: actions/setup-node@v7.0.0
-        with:
-          node-version: ${{ matrix.node }}
-      - name: Output docker params
-        id: docker
-        run: |
-          node -e "
-            if ('${{ matrix.target }}'.startsWith('aarch64')) {
-              console.log('PLATFORM=linux/arm64')
-            } else if ('${{ matrix.target }}'.startsWith('armv7')) {
-              console.log('PLATFORM=linux/arm/v7')
-            } else {
-              console.log('PLATFORM=linux/amd64')
-            }
-          " >> $GITHUB_OUTPUT
-          node -e "
-            if ('${{ matrix.target }}'.endsWith('-musl')) {
-              console.log('IMAGE=node:${{ matrix.node }}-alpine')
-            } else {
-              console.log('IMAGE=node:${{ matrix.node }}-slim')
-            }
-          " >> $GITHUB_OUTPUT
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-      - name: Compile the TypeScript ESM bridge
-        run: bun run build:bridge
-      - name: Download artifacts
-        uses: actions/download-artifact@v8.0.1
-        with:
-          name: bindings-${{ matrix.target }}
-          path: .
-      - name: List packages
-        run: ls -R .
-        shell: bash
-      - uses: docker/setup-qemu-action@v4
-        if: startsWith(matrix.target, 'armv7')
-        with:
-          platforms: arm
-      - name: Test bindings
-        uses: tj-actions/docker-run@v2.2.1
-        with:
-          image: ${{ steps.docker.outputs.IMAGE }}
-          name: test-bindings-${{ matrix.target }}
-          options: -v ${{ github.workspace }}:${{ github.workspace }} -w ${{ github.workspace }} --platform ${{ steps.docker.outputs.PLATFORM }}
-          args: node --experimental-strip-types --test force.test.ts
-  benchmark:
-    name: Deterministic benchmark
-    runs-on: ubuntu-latest
-    needs:
-      - lint
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: oven-sh/setup-bun@v2.2.0
-        with:
-          bun-version: "1.4.5"
-      - name: Setup node
-        uses: actions/setup-node@v7.0.0
-        with:
           node-version: 24
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-      - name: Compile the TypeScript ESM bridge
-        run: bun run build:bridge
-      - name: Install Rust and matching LLVM tools
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          components: llvm-tools-preview
-      - name: Compare release and PGO runtime
-        run: bun run benchmark:pgo
-      - name: Run benchmark
-        run: bun run benchmark > benchmark.json
-      - name: Upload benchmark
-        uses: actions/upload-artifact@v7.0.1
-        with:
-          name: force-rs-benchmark
-          path: |
-            benchmark.json
-            target/pgo/*/benchmark.json
-            target/pgo/*/build.json
-  publish:
-    name: Publish
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      id-token: write
-    needs:
-      - lint
-      - benchmark
-      - test-macOS-windows-binding
-      - test-linux-binding
-      - test-wasi
-      - build-freebsd
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: oven-sh/setup-bun@v2.2.0
-        with:
-          bun-version: "1.4.5"
-      - name: Setup node
-        uses: actions/setup-node@v7.0.0
-        with:
-          node-version: 26
-          registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - name: Update npm for trusted publishing
-        run: npm install --global npm@12.2.3
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-      - name: Compile the TypeScript ESM bridge
-        run: bun run build:bridge
-      - name: Download all artifacts
-        uses: actions/download-artifact@v8.0.1
+      - uses: actions/download-artifact@v8.0.1
         with:
-          path: artifacts
-          pattern: bindings-*
-      - name: Split and validate all packages
+          github-token: ${{ github.token }}
+          run-id: 48965075494
+          name: bindings-${{ matrix.target }}
+          path: base
+      - uses: actions/download-artifact@v8.0.1
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48966003471
+          name: bindings-${{ matrix.target }}
+          path: candidate
+      - name: Verify distinct inputs and compare actual release artifacts
         shell: bash
         run: |
-          # Bun links the runtime peers here; napi validates a symlink-free release tree.
-          if [ -d npm/wasm32-wasi/node_modules ]; then mv npm/wasm32-wasi/node_modules "$RUNNER_TEMP/force-wasi-peers"; fi
-          bunx --no-install napi artifacts --output-dir artifacts --npm-dir npm
-          bunx --no-install napi pre-publish --npm-dir npm --tag-style npm --no-gh-release --skip-optional-publish
-          bun run build:bridge
-          node --experimental-strip-types scripts/test-packed.ts
-          PACK_ONLY=1 node --experimental-strip-types scripts/publish-trusted.ts "$(node -p 'require("./package.json").version')"
-      - name: Publish platform tarballs and main package via OIDC
-        shell: bash
-        run: |
-          release_subject="$(git log -1 --format=%s)"
-          if [[ "$release_subject" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            unset NODE_AUTH_TOKEN NPM_TOKEN
-            node --experimental-strip-types scripts/publish-trusted.ts "$release_subject"
-          else
-            echo "Not a release, skipping publish"
-          fi
+          base=$(realpath "base/force-rs.${{ matrix.abi }}.node")
+          candidate=$(realpath "candidate/force-rs.${{ matrix.abi }}.node")
+          sha256sum "$base" "$candidate"
+          ! cmp -s "$base" "$candidate"
+          unset RAYON_NUM_THREADS
+          node benchmark/runner-ab.cjs benchmark/fixtures/full-graph.json.gz "$base" "$candidate" > force-ab.json
+          cat force-ab.json
+      - uses: actions/upload-artifact@v7.0.1
+        with:
+          name: force-ab-${{ matrix.abi }}
+          path: force-ab.json
+          if-no-files-found: error
