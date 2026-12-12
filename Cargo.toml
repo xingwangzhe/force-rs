@@ -1,9 +1,9 @@
 
 [package]
 authors = ["xingwangzhe"]
-edition = "2021"
+edition = "2024"
 name = "force-rs"
-version = "0.3.3"
+version = "0.3.4"
 description = "Fast force-directed 3D graph layout with Barnes-Hut octree and Rayon parallelism"
 license = "MIT"
 

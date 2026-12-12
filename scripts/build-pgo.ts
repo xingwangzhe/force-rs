@@ -131,8 +131,7 @@ const build = (stage: string, flag?: string) => {
   } else {
     const napiArgs = ["x", "napi", "build", "--platform", "--release", "--target", target];
     if (stage === "instrumented") napiArgs.push("--features", "pgo");
-    if (stage === "instrumented") napiArgs.push("--no-js");
-    else napiArgs.push("--esm", "--js", "index.js", "--dts", "index.d.ts");
+    napiArgs.push("--no-js");
     run("bun", [...napiArgs, ...args, "--", "--locked"], env);
   }
   if (!existsSync(binary)) throw new Error(`Missing native binary: ${binary}`);

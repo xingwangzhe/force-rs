@@ -1,6 +1,6 @@
 {
   "name": "@xingwangzhe/force-rs",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Fast Rust force-directed 3D graph layout with a Barnes-Hut octree and Rayon. Installs only the native binary for your platform.",
   "keywords": [
     "3d",
@@ -28,20 +28,23 @@
   "main": "index.js",
   "types": "index.d.ts",
   "scripts": {
-    "build": "napi build --platform --release --esm --js index.js --dts index.d.ts",
+    "build": "bun run build:bridge && bun run build:native",
     "test": "node --experimental-strip-types --test force.test.ts",
     "benchmark": "bun run benchmark.ts",
     "lint": "oxlint",
     "artifacts": "napi artifacts",
     "build:pgo": "bun run scripts/build-pgo.ts",
     "benchmark:pgo": "bun run scripts/build-pgo.ts --compare",
-    "prepublishOnly": "napi pre-publish --npm-dir npm --tag-style npm --no-gh-release"
+    "prepublishOnly": "napi pre-publish --npm-dir npm --tag-style npm --no-gh-release",
+    "build:bridge": "bun build bridge.ts --target=node --format=esm --outfile=index.js --banner='// Generated from bridge.ts by Bun. Do not edit.'",
+    "build:native": "napi build --platform --release --no-js"
   },
   "devDependencies": {
     "@napi-rs/cli": "^3.12.0",
     "oxlint": "^1.97.0",
     "typescript": "7.0.2",
-    "@types/node": "^26.6.12"
+    "@types/node": "^26.6.12",
+    "@types/bun": "^1.4.5"
   },
   "napi": {
     "binaryName": "force-rs",

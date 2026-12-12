@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ESNext",
-    "types": ["node"],
+    "types": ["node", "bun"],
     "strict": true,
     "moduleResolution": "bundler",
     "module": "ESNext",

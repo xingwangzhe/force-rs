@@ -756,11 +756,11 @@ impl SimulationCore {
             if current[self.n * 6] < alpha_min {
                 break;
             }
-            if let (Some(start), Some(limit)) = (started, time_limit_ms) {
-                if start.elapsed().as_secs_f64() * 1000.0 > limit {
-                    stopped_by_time = true;
-                    break;
-                }
+            if let (Some(start), Some(limit)) = (started, time_limit_ms)
+                && start.elapsed().as_secs_f64() * 1000.0 > limit
+            {
+                stopped_by_time = true;
+                break;
             }
         }
         (current, ticks, stopped_by_time)
